@@ -22,7 +22,7 @@ if (mode === 'after-uninstall') {
 }
 assert.ok(['prepare', 'verify-reinstall'].includes(mode), 'Use prepare, after-uninstall or verify-reinstall');
 assert.ok(executablePath, 'Supply the installed executable path');
-const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE; delete env.MY_SPACE_DATA_DIR; delete env.VITE_DEV_SERVER_URL;
+const env = { ...process.env, MY_SPACE_DISABLE_WALLPAPER: '1' }; delete env.ELECTRON_RUN_AS_NODE; delete env.MY_SPACE_DATA_DIR; delete env.VITE_DEV_SERVER_URL;
 const app = await electron.launch({ executablePath, args: [], env });
 try {
   const page = await app.firstWindow();

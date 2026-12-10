@@ -27,7 +27,7 @@ export const defaultSettings: Settings = {
   fontFamily: 'Segoe UI', fontSize: 14, wallpaperId: 'bundled-alpine', dim: 24,
   rotation: false, rotationMinutes: 30, clock24: false, clockSize: 88, clockFont: 'Segoe UI', clockColor: '#ffffff', clockAlign: 'left',
   visible: { clock: true, calendar: true, tasks: true, notes: true, weather: false }, widgetStyles: {}, layouts: defaultLayouts,
-  startup: false, notifications: true, fullScreen: true,
+  startup: true, notifications: true, fullScreen: true,
   weather: { enabled: false, provider: '', latitude: 51.5072, longitude: -0.1276, location: 'London' },
 };
 export const bundledWallpapers = [

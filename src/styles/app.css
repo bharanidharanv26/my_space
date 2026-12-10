@@ -12,8 +12,12 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-body { background: #0d181a; }
+html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+.editor-shell { width: 100%; height: 100%; padding: 6px; display: flex; align-items: stretch; }
+.editor-shell .side-panel { flex: 1; align-self: stretch; height: auto; max-height: none; background: linear-gradient(155deg, rgba(15, 26, 28, .985), rgba(7, 14, 16, .98)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.editor-shell .clock-block { -webkit-app-region: drag; user-select: none; }
+.editor-shell button, .editor-shell input { -webkit-app-region: no-drag; }
+.editor-shell .notice { bottom: 64px; max-width: calc(100vw - 36px); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
 button:disabled { cursor: default; opacity: .35; }

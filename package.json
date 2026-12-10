@@ -1,7 +1,7 @@
 {
   "name": "my-space",
   "version": "1.0.0",
-  "description": "A full-screen Windows desktop with your apps, clock, calendar and to-dos.",
+  "description": "A live Windows desktop wallpaper with a clock, calendar and to-do list, plus a compact editor.",
   "author": "My Space",
   "private": true,
   "type": "module",
@@ -87,7 +87,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "My Space",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
     }
   }
 }

@@ -14,6 +14,8 @@ public static class SpaceWallpaper {
   public static extern bool SystemParametersInfo(uint action, uint parameter, string value, uint flags);
 }
 '@
+    Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name WallpaperStyle -Value '10'
+    Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name TileWallpaper -Value '0'
     if (-not [SpaceWallpaper]::SystemParametersInfo(20, 0, $ImagePath, 3)) { throw 'SystemParametersInfo failed.' }
     @{ ok = $true; message = 'Your actual Windows desktop wallpaper has been updated.' } | ConvertTo-Json -Compress
   } else {

@@ -124,10 +124,10 @@ export function SidePanel({ refreshing, changingWallpaper, onRefresh, onWallpape
           {changingWallpaper ? <LoaderCircle className="spin" size={15} /> : <Image size={15} />}
           <span>{changingWallpaper ? 'Applying...' : 'Change wallpaper'}</span>
         </button>
-        <button type="button" className="side-icon" aria-label="Refresh desktop apps" title="Refresh desktop apps" onClick={onRefresh}>
+        <button type="button" className="side-icon" aria-label="Apply wallpaper now" title="Apply wallpaper now" onClick={onRefresh} disabled={refreshing}>
           <RefreshCw className={refreshing ? 'spin' : ''} size={15} />
         </button>
-        <button type="button" className="side-icon" aria-label="Minimize" title="Minimize" onClick={() => run(() => window.space.window('minimize'))}>
+        <button type="button" className="side-icon" aria-label="Hide My Space" title="Hide My Space" onClick={() => run(() => window.space.window('hide'))}>
           <Minus size={16} />
         </button>
         <button type="button" className="side-icon" aria-label="Exit My Space" title="Exit My Space" onClick={() => run(() => window.space.window('quit'))}>

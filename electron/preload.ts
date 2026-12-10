@@ -17,7 +17,7 @@ const api: SpaceAPI = {
   saveSettings: input => invoke('settings-save', input),
   saveLayout: (name, layouts) => invoke('layout-save', name, layouts), deleteLayout: id => invoke('layout-delete', id),
   importWallpapers: () => invoke('wallpaper-import'), favoriteWallpaper: (id, favorite) => invoke('wallpaper-favorite', id, favorite), removeWallpaper: id => invoke('wallpaper-remove', id),
-  desktopItems: () => invoke('desktop-items'), openDesktopItem: id => invoke('desktop-open', id), chooseWallpaper: () => invoke('wallpaper-choose'),
+  desktopItems: () => invoke('desktop-items'), openDesktopItem: id => invoke('desktop-open', id), chooseWallpaper: () => invoke('wallpaper-choose'), refreshWallpaper: () => invoke('wallpaper-refresh'),
   backup: () => invoke('backup'), restore: () => invoke('restore'),
   systemInfo: () => invoke('system-info'), window: command => invoke('window', command), moveToDisplay: id => invoke('display', id),
   setStartup: enabled => invoke('startup', enabled), notify: () => invoke('notify'),

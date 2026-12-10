@@ -7,7 +7,7 @@ const directory = path.resolve('.test-data', `vite-${Date.now()}`); const deskto
 const server = await createServer(); await server.listen();
 let app;
 try {
-  const env = { ...process.env, MY_SPACE_DATA_DIR: directory, MY_SPACE_DESKTOP_DIRS: desktop, VITE_DEV_SERVER_URL: 'http://127.0.0.1:5173' }; delete env.ELECTRON_RUN_AS_NODE;
+  const env = { ...process.env, MY_SPACE_DATA_DIR: directory, MY_SPACE_DISABLE_WALLPAPER: '1', VITE_DEV_SERVER_URL: 'http://127.0.0.1:5173' }; delete env.ELECTRON_RUN_AS_NODE;
   app = await electron.launch({ args: ['.'], cwd: process.cwd(), env });
   const page = await app.firstWindow(); const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.getByTestId('clock-time').waitFor();

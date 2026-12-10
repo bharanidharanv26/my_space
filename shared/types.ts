@@ -43,6 +43,7 @@ export interface SpaceAPI {
   desktopItems(): Promise<DesktopItem[]>;
   openDesktopItem(id: string): Promise<void>;
   chooseWallpaper(): Promise<WallpaperChange | null>;
+  refreshWallpaper(): Promise<IntegrationResult>;
   backup(): Promise<string | null>;
   restore(): Promise<boolean>;
   systemInfo(): Promise<SystemInfo>;
