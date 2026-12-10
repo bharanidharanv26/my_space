@@ -1,0 +1,93 @@
+{
+  "name": "my-space",
+  "version": "1.0.0",
+  "description": "A full-screen Windows desktop with your apps, clock, calendar and to-dos.",
+  "author": "My Space",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "assets": "node scripts/assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node scripts/build.mjs",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:packaged": "playwright test --config playwright.packaged.config.ts",
+    "package": "npm run build && electron-builder --win nsis --x64",
+    "postinstall": "node scripts/check-sqlite.cjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "lucide-react": "1.89.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6",
+    "zod": "^4.3.6",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.10.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "build": {
+    "appId": "com.myspace.desktop",
+    "productName": "My Space",
+    "copyright": "Copyright © 2026 My Space",
+    "directories": {
+      "output": "dist",
+      "buildResources": "public/icons"
+    },
+    "files": [
+      "dist-electron/**/*",
+      "dist-renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "electron/services/personalize.ps1",
+        "to": "personalize.ps1"
+      }
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/icons/app.ico",
+      "artifactName": "My-Space-Setup.exe",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "My Space",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
