@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import { createServer } from 'vite';
 import { spawn } from 'node:child_process';
 import electron from 'electron';
+await import('./build-native.mjs');
 await build({ entryPoints: ['electron/main.ts', 'electron/preload.ts'], outdir: 'dist-electron', outExtension: { '.js': '.cjs' }, bundle: true, platform: 'node', format: 'cjs', external: ['electron', 'better-sqlite3', 'sharp'], sourcemap: true });
 const server = await createServer();
 await server.listen();

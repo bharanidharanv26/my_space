@@ -1,7 +1,7 @@
 {
   "name": "my-space",
-  "version": "1.0.0",
-  "description": "A live Windows desktop wallpaper with a clock, calendar and to-do list, plus a compact editor.",
+  "version": "2.0.0",
+  "description": "An interactive, desktop-hosted hacker sidebar for Windows.",
   "author": "My Space",
   "private": true,
   "type": "module",
@@ -58,8 +58,16 @@
     ],
     "extraResources": [
       {
+        "from": "dist-electron/DesktopHost.exe",
+        "to": "DesktopHost.exe"
+      },
+      {
         "from": "electron/services/personalize.ps1",
         "to": "personalize.ps1"
+      },
+      {
+        "from": "dist-renderer/wallpapers",
+        "to": "wallpapers"
       }
     ],
     "asar": true,

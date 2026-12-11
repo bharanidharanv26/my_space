@@ -23,11 +23,13 @@ export const defaultLayouts: Layouts = {
   ],
 };
 export const defaultSettings: Settings = {
-  theme: 'Glass Dark', appearance: 'dark', accent: '#c7e3c7', text: '#f3f5f3', opacity: 40, blur: 18, radius: 24,
-  fontFamily: 'Segoe UI', fontSize: 14, wallpaperId: 'bundled-alpine', dim: 24,
-  rotation: false, rotationMinutes: 30, clock24: false, clockSize: 88, clockFont: 'Segoe UI', clockColor: '#ffffff', clockAlign: 'left',
-  visible: { clock: true, calendar: true, tasks: true, notes: true, weather: false }, widgetStyles: {}, layouts: defaultLayouts,
-  startup: true, notifications: true, fullScreen: true,
+  theme: 'Classic Hacker', appearance: 'dark', accent: '#39FF88', text: '#E0F2E5', opacity: 88, blur: 16, radius: 8,
+  fontFamily: 'Consolas', fontSize: 12, wallpaperId: 'bundled-alpine', dim: 24,
+  rotation: false, rotationMinutes: 30, clock24: false, clockSize: 34, clockFont: 'Consolas', clockColor: '#E0F2E5', clockAlign: 'left',
+  visible: { clock: true, calendar: true, tasks: true, notes: true, weather: false, reminders:true }, widgetStyles: {}, layouts: defaultLayouts,
+  startup: false, notifications: true, fullScreen: false,
+  themeMode: 'classic', clockSeconds: true, weekStart: 'monday', defaultPriority: 'Medium', widgetOrder: ['clock', 'calendar', 'tasks', 'notes','reminders'],
+  sidebarVisible: true, monitorId: null, sidebarWidth: 22, sidebarHeight: 97, offsetX: 10, offsetY: 10,
   weather: { enabled: false, provider: '', latitude: 51.5072, longitude: -0.1276, location: 'London' },
 };
 export const bundledWallpapers = [

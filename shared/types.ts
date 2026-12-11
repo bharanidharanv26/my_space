@@ -1,11 +1,11 @@
-export type Task = { id: string; title: string; description: string; due_date: string | null; priority: 'Low' | 'Medium' | 'High'; completed: boolean; created_at: string; updated_at: string };
-export type TaskInput = Omit<Task, 'id' | 'created_at' | 'updated_at'> & { id?: string };
-export type CalendarEvent = { id: string; title: string; description: string; start_date: string; end_date: string; created_at: string };
-export type EventInput = Omit<CalendarEvent, 'id' | 'created_at'> & { id?: string };
-export type Note = { id: string; title: string; content: string; created_at: string; updated_at: string };
-export type NoteInput = Pick<Note, 'title' | 'content'> & { id?: string };
+export type Task = { id: string; title: string; description: string; due_date: string | null; priority: 'Low' | 'Medium' | 'High'; completed: boolean; completed_at: string | null; reminder_at: string | null; created_at: string; updated_at: string };
+export type TaskInput = Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at' | 'reminder_at'> & { id?: string; reminder_at?: string | null };
+export type CalendarEvent = { id: string; title: string; description: string; start_date: string; end_date: string; reminder_at: string | null; created_at: string };
+export type EventInput = Omit<CalendarEvent, 'id' | 'created_at' | 'reminder_at'> & { id?: string; reminder_at?: string | null };
+export type Note = { id: string; title: string; content: string; date: string | null; created_at: string; updated_at: string };
+export type NoteInput = Pick<Note, 'title' | 'content'> & { id?: string; date?: string | null };
 export type Wallpaper = { id: string; name: string; file_path: string; category: string; is_favorite: boolean; created_at: string; url: string; bundled: boolean };
-export type WidgetId = 'clock' | 'calendar' | 'tasks' | 'notes' | 'weather';
+export type WidgetId = 'clock' | 'calendar' | 'tasks' | 'notes' | 'weather' | 'reminders';
 export type WidgetStyle = { opacity: number; blur: number; color: string; fontSize: number; radius: number };
 export type GridItem = { i: string; x: number; y: number; w: number; h: number; minW?: number; minH?: number };
 export type Layouts = Record<string, GridItem[]>;
@@ -18,6 +18,9 @@ export type Settings = {
   visible: Record<WidgetId, boolean>; widgetStyles: Partial<Record<WidgetId, WidgetStyle>>;
   layouts: Layouts; startup: boolean; notifications: boolean; fullScreen: boolean;
   weather: { enabled: boolean; provider: 'open-meteo' | ''; latitude: number; longitude: number; location: string };
+  themeMode: 'classic' | 'manual' | 'automatic'; clockSeconds: boolean; weekStart: 'monday' | 'sunday'; defaultPriority: Task['priority'];
+  widgetOrder: WidgetId[]; sidebarVisible: boolean; monitorId: number | null;
+  sidebarWidth: number; sidebarHeight: number; offsetX: number; offsetY: number;
 };
 export type Snapshot = { tasks: Task[]; events: CalendarEvent[]; notes: Note[]; wallpapers: Wallpaper[]; settings: Settings; layouts: SavedLayout[] };
 export type SystemInfo = { version: string; platform: string; dataPath: string; packaged: boolean; startup: boolean; notifications: boolean; shortcutRegistered: boolean; displays: { id: number; label: string; width: number; height: number; primary: boolean }[] };
@@ -30,6 +33,7 @@ export interface SpaceAPI {
   load(): Promise<Snapshot>;
   saveTask(input: TaskInput): Promise<Task>;
   deleteTask(id: string): Promise<void>;
+  clearCompleted(): Promise<boolean>;
   saveEvent(input: EventInput): Promise<CalendarEvent>;
   deleteEvent(id: string): Promise<void>;
   saveNote(input: NoteInput): Promise<Note>;
@@ -40,6 +44,10 @@ export interface SpaceAPI {
   importWallpapers(): Promise<Wallpaper[]>;
   favoriteWallpaper(id: string, favorite: boolean): Promise<void>;
   removeWallpaper(id: string): Promise<void>;
+  applyWallpaper(id: string): Promise<IntegrationResult>;
+  categoryWallpaper(id: string, category: string): Promise<void>;
+  integrationStatus(): Promise<Record<string, unknown>>;
+  onChanged(callback: () => void): () => void;
   desktopItems(): Promise<DesktopItem[]>;
   openDesktopItem(id: string): Promise<void>;
   chooseWallpaper(): Promise<WallpaperChange | null>;

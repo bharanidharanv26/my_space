@@ -16,7 +16,7 @@ const images = {
   lake: mountains('#4f6a7f', '#e3bda1', '#888892', '#626e7e', '#2f4859', true),
 };
 for (const [name, body] of Object.entries(images)) await sharp(Buffer.from(svg(body))).jpeg({ quality: 92 }).toFile(`public/wallpapers/${name}.jpg`);
-const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" rx="60" fill="#1e353e"/><path d="m49 171 57-91 37 58 22-33 44 66" fill="none" stroke="#c7e3c7" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><circle cx="183" cy="70" r="15" fill="#c7e3c7"/></svg>`;
+const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" rx="45" fill="#080d0a"/><rect x="16" y="16" width="224" height="224" rx="32" fill="none" stroke="#244b35" stroke-width="4"/><path d="m58 79 49 49-49 49m65 0h70" fill="none" stroke="#39ff88" stroke-width="16" stroke-linejoin="round" stroke-linecap="square"/></svg>`;
 const png = await sharp(Buffer.from(icon)).png().toBuffer();
 await writeFile('public/icons/app.png', png);
 const header = Buffer.alloc(22); header.writeUInt16LE(1, 2); header.writeUInt16LE(1, 4); header.writeUInt16LE(1, 10); header.writeUInt16LE(32, 12); header.writeUInt32LE(png.length, 14); header.writeUInt32LE(22, 18);

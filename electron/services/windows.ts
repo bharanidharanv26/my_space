@@ -6,7 +6,7 @@ import type { SpaceDatabase } from '../database';
 import { wallpaperFile } from './files';
 import type { IntegrationResult } from '../../shared/types';
 
-const startupArgs = ['--hidden'];
+const startupArgs = ['--startup'];
 
 export function setStartup(enabled: boolean) {
   if (process.platform !== 'win32') throw new Error('Startup integration is available on Windows.');
@@ -22,12 +22,16 @@ export function startupEnabled() {
   return app.getLoginItemSettings({ path: process.execPath, args: startupArgs }).openAtLogin;
 }
 
-let notification: Notification | null = null;
+const notifications = new Set<Notification>();
 export function notify(title = 'A little space for your day', body = 'My Space notifications are ready.'): IntegrationResult {
   if (!Notification.isSupported()) return { ok: false, message: 'Notifications are unavailable on this Windows session.' };
-  notification = new Notification({ title, body, icon: path.join(app.getAppPath(), 'dist-renderer', 'icons', 'app.png') });
+  const notification = new Notification({ title, body, icon: path.join(app.getAppPath(), 'dist-renderer', 'icons', 'app.png') });
+  notifications.add(notification);
+  notification.once('close',()=>notifications.delete(notification));
+  notification.once('failed',(_event,error)=>{notifications.delete(notification);console.error('[notification]',error);});
+  const cleanup=setTimeout(()=>notifications.delete(notification),60000);cleanup.unref();
   notification.show();
-  return { ok: true, message: 'Notification sent to Windows.' };
+  return { ok: true, message: 'Notification submitted to Windows Notification Center.' };
 }
 
 async function runPersonalization(target: 'desktop' | 'lockscreen', file: string): Promise<IntegrationResult> {

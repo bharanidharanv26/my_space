@@ -1,85 +1,51 @@
-import { app, ipcMain, screen, Notification, shell, type BrowserWindow } from 'electron';
+import { app, dialog, ipcMain, screen, Notification, shell, type BrowserWindow } from 'electron';
 import { z } from 'zod';
 import { promises as fs } from 'node:fs';
-import { desktopItemIdSchema, idSchema, taskSchema, eventSchema, noteSchema, settingsSchema, layoutsSchema } from '../../shared/validation';
+import { desktopItemIdSchema,idSchema,taskSchema,eventSchema,noteSchema,settingsSchema,layoutsSchema } from '../../shared/validation';
 import type { SpaceDatabase } from '../database';
 import type { IntegrationResult } from '../../shared/types';
-import { importWallpaper, importWallpapers, wallpaperFile } from '../services/files';
-import { backup, restore } from '../services/backup';
-import { notify, openPersonalization, personalize, setStartup, startupEnabled } from '../services/windows';
+import { importWallpaper,importWallpapers,wallpaperFile } from '../services/files';
+import { backup,restore } from '../services/backup';
+import { notify,openPersonalization,personalize,setStartup,startupEnabled } from '../services/windows';
 import { weather } from '../services/weather';
-import { listDesktopItems, openDesktopItem } from '../services/desktop';
+import { listDesktopItems,openDesktopItem } from '../services/desktop';
+import { resolveTheme } from '../services/theme';
 
-export function registerIPC(db: SpaceDatabase, getWindow: () => BrowserWindow, trustedURL: (url: string) => boolean, globalShortcutRegistered: () => boolean, moveDisplay: (id: number) => void, refreshWallpaper: () => Promise<IntegrationResult>) {
-  let fileOperation = false;
-  const exclusive = async <T>(fn: () => Promise<T>) => { if (fileOperation) throw new Error('Please finish the current file operation first.'); fileOperation = true; try { return await fn(); } finally { fileOperation = false; } };
-  const scheduleWallpaper = () => { void Promise.resolve(refreshWallpaper()).catch(error => console.error('[wallpaper]', error)); };
-  function handle(channel: string, handler: (...args: any[]) => unknown) {
-    ipcMain.handle(`space:${channel}`, async (event, ...args: unknown[]) => {
-      try {
-        const window = getWindow();
-        if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame || !trustedURL(event.senderFrame.url)) throw new Error('This request is not allowed.');
-        return { ok: true, value: await handler(...args) };
-      } catch (error) {
-        console.error(`[IPC:${channel}]`, error);
-        const message = error instanceof z.ZodError ? error.issues[0]?.message || 'Invalid input.' : error instanceof Error ? error.message : 'Something went wrong. Please try again.';
-        return { ok: false, error: message };
-      }
+type Controls={settingsChanged():Promise<void>;dataChanged():void;visibility(value:boolean):Promise<void>;applyWallpaper(id:string):Promise<IntegrationResult>;status():Promise<Record<string,unknown>>};
+export function registerIPC(db:SpaceDatabase,getWindow:()=>BrowserWindow,trustedURL:(url:string)=>boolean,shortcut:()=>boolean,moveDisplay:(id:number)=>Promise<void>,refreshWallpaper:()=>Promise<IntegrationResult>,controls:Controls){
+  let fileOperation=false;
+  const exclusive=async<T>(fn:()=>Promise<T>)=>{if(fileOperation)throw new Error('Finish the current file operation first.');fileOperation=true;try{return await fn();}finally{fileOperation=false;}};
+  function handle(channel:string,handler:(...args:any[])=>unknown){
+    ipcMain.handle(`space:${channel}`,async(event,...args:unknown[])=>{
+      try{const w=getWindow();if(event.sender!==w.webContents||event.senderFrame!==w.webContents.mainFrame||!trustedURL(event.senderFrame.url))throw new Error('Request is not allowed.');return{ok:true,value:await handler(...args)};}
+      catch(error){console.error(`[IPC:${channel}]`,error);return{ok:false,error:error instanceof z.ZodError?error.issues[0]?.message||'Invalid input.':error instanceof Error?error.message:'Operation failed.'};}
     });
   }
-  handle('load', () => db.snapshot());
-  handle('task-save', input => { const task = db.saveTask(taskSchema.parse(input)); scheduleWallpaper(); return task; });
-  handle('task-delete', id => { db.deleteTask(idSchema.parse(id)); scheduleWallpaper(); });
-  handle('event-save', input => db.saveEvent(eventSchema.parse(input)));
-  handle('event-delete', id => db.deleteEvent(idSchema.parse(id)));
-  handle('note-save', input => db.saveNote(noteSchema.parse(input)));
-  handle('note-delete', id => db.deleteNote(idSchema.parse(id)));
-  handle('settings-save', input => {
-    const settings = settingsSchema.parse(input);
-    db.wallpaper(settings.wallpaperId);
-    // Only the dedicated startup IPC may change OS startup registration.
-    settings.startup = db.settings().startup;
-    const saved = db.saveSettings(settings);
-    scheduleWallpaper();
-    return saved;
-  });
-  handle('layout-save', (name, layouts) => db.saveLayout(z.string().trim().min(1).max(80).parse(name), layoutsSchema.parse(layouts)));
-  handle('layout-delete', id => db.deleteLayout(idSchema.parse(id)));
-  handle('wallpaper-import', () => exclusive(() => importWallpapers(db, getWindow())));
-  handle('desktop-items', () => listDesktopItems());
-  handle('desktop-open', id => openDesktopItem(desktopItemIdSchema.parse(id)));
-  handle('wallpaper-choose', () => exclusive(async () => {
-    const wallpaper = await importWallpaper(db, getWindow());
-    if (!wallpaper) return null;
-    db.saveSettings({ ...db.settings(), wallpaperId: wallpaper.id });
-    const lockscreen = await personalize(db, wallpaper.id, 'lockscreen');
-    let desktop = await refreshWallpaper();
-    if (!desktop.ok) desktop = await personalize(db, wallpaper.id, 'desktop');
-    return { wallpaper, desktop, lockscreen };
-  }));
-  handle('wallpaper-refresh', () => refreshWallpaper());
-  handle('wallpaper-favorite', (id, favorite) => db.favoriteWallpaper(idSchema.parse(id), z.boolean().parse(favorite)));
-  handle('wallpaper-remove', async id => {
-    const key = idSchema.parse(id); const item = db.wallpaper(key); if (item.bundled) throw new Error('Bundled wallpapers cannot be removed.');
-    const file = wallpaperFile(db, key); db.removeWallpaper(key); await fs.unlink(file).catch(error => console.error('Could not remove unused photo:', error)); scheduleWallpaper();
-  });
-  handle('backup', () => exclusive(() => backup(db, getWindow())));
-  handle('restore', () => exclusive(() => restore(db, getWindow())));
-  handle('system-info', () => ({ version: app.getVersion(), platform: process.platform, dataPath: db.directory, packaged: app.isPackaged, startup: startupEnabled(), notifications: Notification.isSupported(), shortcutRegistered: globalShortcutRegistered(), displays: screen.getAllDisplays().map(d => ({ id: d.id, label: d.label, width: d.size.width, height: d.size.height, primary: d.id === screen.getPrimaryDisplay().id })) }));
-  handle('window', input => {
-    const command = z.enum(['minimize', 'maximize', 'fullscreen', 'escape', 'hide', 'quit']).parse(input); const w = getWindow();
-    if (command === 'quit') { app.quit(); return; }
-    if (command === 'minimize') w.minimize();
-    if (command === 'hide') w.hide();
-    if (command === 'fullscreen') w.setFullScreen(!w.isFullScreen());
-    if (command === 'escape') { w.setFullScreen(false); w.show(); }
-    if (command === 'maximize') { if (w.isFullScreen()) w.setFullScreen(false); if (w.isMaximized()) w.unmaximize(); else w.maximize(); }
-  });
-  handle('display', input => moveDisplay(z.number().int().parse(input)));
-  handle('startup', input => { const enabled = setStartup(z.boolean().parse(input)); db.setSetting('startupChoice', enabled); db.saveSettings({ ...db.settings(), startup: enabled }); return enabled; });
-  handle('notify', () => { if (!db.settings().notifications) return { ok: false, message: 'Enable Windows notifications in Settings first.' }; return notify(); });
-  handle('personalize', (id, target) => exclusive(() => personalize(db, idSchema.parse(id), z.enum(['desktop', 'lockscreen']).parse(target))));
-  handle('personalization-open', () => openPersonalization());
-  handle('wallpaper-reveal', id => shell.showItemInFolder(wallpaperFile(db, idSchema.parse(id))));
-  handle('weather', () => weather(db));
+  handle('load',()=>db.snapshot());
+  handle('task-save',input=>{const t=db.saveTask(taskSchema.parse(input));controls.dataChanged();return t;});
+  handle('task-delete',id=>{db.deleteTask(idSchema.parse(id));controls.dataChanged();});
+  handle('tasks-clear',async()=>{const answer=await dialog.showMessageBox(getWindow(),{type:'question',title:'Clear completed tasks',message:'Permanently delete all completed tasks?',detail:'Pending tasks will be retained.',buttons:['Cancel','Clear completed'],defaultId:0,cancelId:0,noLink:true});if(answer.response!==1)return false;db.clearCompleted();return true;});
+  handle('event-save',input=>{const e=db.saveEvent(eventSchema.parse(input));controls.dataChanged();return e;});
+  handle('event-delete',id=>{db.deleteEvent(idSchema.parse(id));controls.dataChanged();});
+  handle('note-save',input=>db.saveNote(noteSchema.parse(input)));handle('note-delete',id=>db.deleteNote(idSchema.parse(id)));
+  handle('settings-save',async input=>{const s=settingsSchema.parse(input);db.wallpaper(s.wallpaperId);s.startup=db.settings().startup;const saved=db.saveSettings(await resolveTheme(db,s));await controls.settingsChanged();return saved;});
+  handle('layout-save',(name,layouts)=>db.saveLayout(z.string().trim().min(1).max(80).parse(name),layoutsSchema.parse(layouts)));handle('layout-delete',id=>db.deleteLayout(idSchema.parse(id)));
+  handle('wallpaper-import',()=>exclusive(()=>importWallpapers(db,getWindow())));
+  handle('wallpaper-apply',id=>exclusive(()=>controls.applyWallpaper(idSchema.parse(id))));
+  handle('wallpaper-category',(id,category)=>db.categoryWallpaper(idSchema.parse(id),z.string().trim().min(1).max(100).parse(category)));
+  handle('wallpaper-favorite',(id,favorite)=>db.favoriteWallpaper(idSchema.parse(id),z.boolean().parse(favorite)));
+  handle('wallpaper-remove',id=>exclusive(async()=>{const key=idSchema.parse(id);const item=db.wallpaper(key);if(item.bundled)throw new Error('Bundled wallpapers cannot be removed.');const file=wallpaperFile(db,key);if(db.settings().wallpaperId===key){const result=await controls.applyWallpaper('bundled-alpine');if(!result.ok)throw new Error(result.message);}db.removeWallpaper(key);await fs.unlink(file).catch(console.error);}));
+  handle('wallpaper-choose',()=>exclusive(async()=>{const w=await importWallpaper(db,getWindow());if(!w)return null;return{wallpaper:w,desktop:await controls.applyWallpaper(w.id),lockscreen:{ok:false,message:'Lock screen is managed in Windows Settings.'}};}));
+  handle('wallpaper-refresh',refreshWallpaper);
+  handle('backup',()=>exclusive(()=>backup(db,getWindow())));
+  handle('restore',()=>exclusive(async()=>{const ok=await restore(db,getWindow());if(ok){await controls.settingsChanged();await refreshWallpaper();}return ok;}));
+  handle('system-info',()=>({version:app.getVersion(),platform:process.platform,dataPath:db.directory,packaged:app.isPackaged,startup:startupEnabled(),notifications:Notification.isSupported(),shortcutRegistered:shortcut(),displays:screen.getAllDisplays().map(d=>({id:d.id,label:d.label,width:d.size.width,height:d.size.height,primary:d.id===screen.getPrimaryDisplay().id}))}));
+  handle('integration-status',controls.status);
+  handle('window',async input=>{const command=z.enum(['hide','quit','escape','minimize','maximize','fullscreen']).parse(input);if(command==='quit')app.quit();else if(command==='hide'||command==='minimize')await controls.visibility(false);else if(command==='escape')await controls.visibility(true);else throw new Error('The desktop sidebar does not use fullscreen windows.');});
+  handle('display',input=>moveDisplay(z.number().int().parse(input)));
+  handle('startup',input=>{const enabled=setStartup(z.boolean().parse(input));db.setSetting('startupChoice',enabled);db.saveSettings({...db.settings(),startup:enabled});return enabled;});
+  handle('notify',()=>db.settings().notifications?notify('MY SPACE · Test notification','Desktop reminders are ready.'):{ok:false,message:'Enable notifications first.'});
+  handle('personalize',(id,target)=>exclusive(()=>personalize(db,idSchema.parse(id),z.enum(['desktop','lockscreen']).parse(target))));
+  handle('personalization-open',openPersonalization);handle('wallpaper-reveal',id=>shell.showItemInFolder(wallpaperFile(db,idSchema.parse(id))));
+  handle('desktop-items',listDesktopItems);handle('desktop-open',id=>openDesktopItem(desktopItemIdSchema.parse(id)));handle('weather',()=>weather(db));
 }
