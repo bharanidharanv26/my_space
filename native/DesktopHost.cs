@@ -30,6 +30,23 @@ class DesktopHost {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref CompositionData data);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint attach, uint attachTo, bool value);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern IntPtr GetFocus();
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr data);
+    static IntPtr RenderChild() {
+        IntPtr found=IntPtr.Zero;
+        EnumChildWindows(widget,delegate(IntPtr child,IntPtr data) {
+            var name=new StringBuilder(128); GetClassName(child,name,name.Capacity);
+            if(name.ToString()=="Chrome_RenderWidgetHostHWND") { found=child; return false; }
+            return true;
+        },IntPtr.Zero);
+        return found;
+    }
     [StructLayout(LayoutKind.Sequential)] struct POINT { public int x,y; public POINT(int a,int b){x=a;y=b;} }
     [StructLayout(LayoutKind.Sequential)] struct RECT { public int left,top,right,bottom; }
     [StructLayout(LayoutKind.Sequential)] struct Accent { public int state,flags,color,animation; }
@@ -114,6 +131,30 @@ class DesktopHost {
             SetParent(widget,host);
             if(GetParent(widget)!=host) throw new Exception("Windows refused desktop parenting.");
             Position(c); return Probe();
+        }
+        if(action=="focus") {
+            if(!IsWindow(widget)||!IsWindow(host)) throw new Exception("Sidebar is not attached.");
+            IntPtr foreground=GetForegroundWindow();
+            uint ignored;
+            uint foregroundThread=GetWindowThreadProcessId(foreground,out ignored);
+            uint widgetThread=GetWindowThreadProcessId(widget,out ignored);
+            uint self=GetCurrentThreadId();
+            bool a1=foregroundThread!=0&&AttachThreadInput(self,foregroundThread,true);
+            bool a2=widgetThread!=0&&AttachThreadInput(self,widgetThread,true);
+            try {
+                IntPtr current=RenderChild();
+                if(current==IntPtr.Zero) current=widget;
+                if(foreground==host&&GetFocus()==current) return true;
+                SetForegroundWindow(host);
+                BringWindowToTop(widget);
+                IntPtr target=RenderChild();
+                if(target==IntPtr.Zero) target=widget;
+                SetFocus(target);
+            } finally {
+                if(a2) AttachThreadInput(self,widgetThread,false);
+                if(a1) AttachThreadInput(self,foregroundThread,false);
+            }
+            return true;
         }
         if(action=="probe") return Probe();
         if(action=="shutdown") { stopping=true;return true; }

@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, Menu, screen } = require('electron');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const readline = require('node:readline');
+const { createDatabase } = require('./widget-db.cjs');
 
 app.setName('Simple Calendar');
 app.setPath('userData', path.join(app.getPath('appData'), 'Simple Calendar'));
@@ -12,6 +13,12 @@ if (!gotLock) app.quit();
 let win = null;
 let host = null;
 let quitting = false;
+let db = null;
+
+function openDatabase() {
+  db = createDatabase(path.join(app.getPath('userData'), 'calendar.sqlite'));
+  console.log('Database file:', db.file);
+}
 
 class DesktopHost {
   constructor() {
@@ -70,6 +77,9 @@ class DesktopHost {
   position(bounds) {
     return this.request('position', { ...screen.dipToScreenRect(null, bounds) });
   }
+  focus() {
+    return this.request('focus');
+  }
   stop() {
     try {
       if (!this.process.stdin.destroyed) {
@@ -98,7 +108,7 @@ async function createWidget() {
     show: false,
     frame: false,
     transparent: false,
-    backgroundColor: '#0d1417',
+    backgroundColor: '#ffffff',
     hasShadow: false,
     roundedCorners: false,
     resizable: false,
@@ -118,6 +128,7 @@ async function createWidget() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', event => event.preventDefault());
   await win.loadFile(path.join(app.getAppPath(), 'index.html'));
+  win.setFocusable(true);
   win.showInactive();
   await new Promise(resolve => setTimeout(resolve, 300));
 
@@ -142,15 +153,27 @@ function reposition() {
 }
 
 ipcMain.on('widget:quit', () => app.quit());
+ipcMain.on('widget:focus', () => {
+  if (!win || win.isDestroyed()) return;
+  if (host) host.focus().catch(error => console.error('[focus]', error.message));
+  else win.focus();
+  win.webContents.focus();
+});
+ipcMain.handle('calendar:load', () => db.loadData());
+ipcMain.handle('calendar:save', (_event, data) => db.saveData(data));
 
 app.on('second-instance', () => reposition());
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => { quitting = true; });
-app.on('will-quit', () => host?.stop());
+app.on('will-quit', () => {
+  host?.stop();
+  try { db?.close(); } catch { /* ignore */ }
+});
 
 if (gotLock) {
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
+    openDatabase();
     await createWidget();
     screen.on('display-metrics-changed', reposition);
     screen.on('display-added', reposition);

@@ -1,0 +1,25 @@
+appId: com.simplecalendar.widget
+productName: Simple Calendar
+asar: false
+directories:
+  output: release
+  buildResources: packaging
+files:
+  - index.html
+  - package.json
+  - electron/widget-main.cjs
+  - electron/widget-preload.cjs
+  - electron/widget-db.cjs
+  - dist-electron/DesktopHost.exe
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Simple Calendar

@@ -6,22 +6,22 @@
 <title>Simple Calendar</title>
 <style>
   :root {
-    --panel: #0d1417;
-    --card: rgba(255, 255, 255, .055);
-    --card-strong: rgba(255, 255, 255, .085);
-    --line: rgba(255, 255, 255, .12);
-    --text: #edf5f1;
-    --muted: #9bb0aa;
-    --accent: #3cc78f;
-    --accent-deep: #1f8a5b;
-    --accent-soft: rgba(60, 199, 143, .16);
-    --danger: #ff8f84;
+    --panel: #ffffff;
+    --card: #f5f8f7;
+    --card-strong: #eaf1ee;
+    --line: #dce5e1;
+    --text: #17241f;
+    --muted: #5f746c;
+    --accent: #1f9d68;
+    --accent-deep: #167c51;
+    --accent-soft: rgba(31, 157, 104, .12);
+    --danger: #d6554b;
   }
   * { box-sizing: border-box; }
   html, body {
     height: 100%;
     margin: 0;
-    background: #0d1417;
+    background: #ffffff;
     overflow: hidden;
   }
   body {
@@ -40,13 +40,14 @@
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .22) transparent;
+    scrollbar-color: rgba(0, 0, 0, .22) transparent;
   }
   .widget::-webkit-scrollbar { width: 6px; }
-  .widget::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 3px; }
+  .widget::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .22); border-radius: 3px; }
   .widget::-webkit-scrollbar-track { background: transparent; }
 
   header.today {
+    color: #ffffff;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -75,6 +76,36 @@
     opacity: .92;
     margin-top: 2px;
   }
+  .clock-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 0;
+    flex-shrink: 0;
+  }
+  .clock-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    animation: clock-pulse 2s ease-in-out infinite;
+  }
+  @keyframes clock-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .35; }
+  }
+  .clock {
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 1.5px;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(120deg, #0f5c3c, #1f9d68 55%, #4fd19b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
   .close {
     border: 0;
     background: rgba(0, 0, 0, .18);
@@ -95,6 +126,7 @@
     border-radius: 14px;
     padding: 12px;
     flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(20, 40, 32, .05);
   }
   .card h2 {
     margin: 0 0 9px;
@@ -115,7 +147,7 @@
   button { font: inherit; cursor: pointer; }
   .btn {
     border: 1px solid var(--line);
-    background: var(--card);
+    background: #ffffff;
     color: var(--text);
     border-radius: 8px;
     padding: 5px 9px;
@@ -124,7 +156,7 @@
   }
   .btn:hover { background: var(--card-strong); }
   .btn.icon { width: 28px; height: 28px; padding: 0; font-size: 16px; line-height: 1; }
-  .btn.today-btn { color: var(--accent); border-color: rgba(60, 199, 143, .35); }
+  .btn.today-btn { color: var(--accent-deep); border-color: rgba(31, 157, 104, .35); }
 
   .weekdays, .days {
     display: grid;
@@ -154,7 +186,7 @@
   .day:hover { background: var(--card-strong); }
   .day.blank { visibility: hidden; pointer-events: none; }
   .day.today { border-color: var(--accent); color: var(--accent); font-weight: 700; }
-  .day.selected { background: var(--accent); color: #082017; border-color: var(--accent); font-weight: 700; }
+  .day.selected { background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 700; }
   .day .dot {
     position: absolute;
     bottom: 4px;
@@ -163,7 +195,7 @@
     border-radius: 50%;
     background: var(--accent);
   }
-  .day.selected .dot { background: #082017; }
+  .day.selected .dot { background: #ffffff; }
 
   .event-list, .todo-list {
     list-style: none;
@@ -174,7 +206,7 @@
     gap: 6px;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .2) transparent;
+    scrollbar-color: rgba(0, 0, 0, .2) transparent;
   }
   .event-list { max-height: 132px; }
   .todo-list { max-height: 168px; }
@@ -183,8 +215,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: rgba(255, 255, 255, .045);
-    border: 1px solid rgba(255, 255, 255, .09);
+    background: #ffffff;
+    border: 1px solid var(--line);
     border-radius: 9px;
     padding: 7px 8px;
     flex-shrink: 0;
@@ -203,14 +235,14 @@
   .del {
     border: 0;
     background: transparent;
-    color: #8fa39d;
+    color: #7d918a;
     font-size: 16px;
     line-height: 1;
     padding: 2px 4px;
     border-radius: 6px;
     flex-shrink: 0;
   }
-  .del:hover { color: var(--danger); background: rgba(255, 143, 132, .12); }
+  .del:hover { color: var(--danger); background: rgba(214, 85, 75, .10); }
   .row { display: flex; gap: 6px; }
   .row input[type="text"] { flex: 1; min-width: 0; }
   .row input[type="time"] { width: 92px; flex-shrink: 0; }
@@ -221,26 +253,26 @@
     border-radius: 8px;
     padding: 7px 8px;
     color: var(--text);
-    background: rgba(255, 255, 255, .06);
+    background: #ffffff;
     outline: none;
-    color-scheme: dark;
+    color-scheme: light;
   }
-  input::placeholder { color: #829690; }
+  input::placeholder { color: #8da29b; }
   input[type="text"]:focus, input[type="time"]:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(60, 199, 143, .18);
+    box-shadow: 0 0 0 2px rgba(31, 157, 104, .16);
   }
   .add {
     border: 0;
     background: var(--accent);
-    color: #07251a;
+    color: #ffffff;
     border-radius: 8px;
     padding: 7px 11px;
     font-size: 12px;
     font-weight: 700;
     flex-shrink: 0;
   }
-  .add:hover { background: #56d7a3; }
+  .add:hover { background: #26b077; }
   .todo-item input[type="checkbox"] {
     width: 15px;
     height: 15px;
@@ -255,6 +287,10 @@
 </head>
 <body>
 <div class="widget">
+  <div class="clock-wrap">
+    <span class="clock-dot" aria-hidden="true"></span>
+    <span class="clock" id="today-time">--:--:--</span>
+  </div>
   <header class="today">
     <div>
       <div class="label">Today</div>
@@ -315,12 +351,13 @@
   };
   const todayKey = () => keyOf(new Date());
 
-  let events = load(EVENTS_KEY, {});
-  let todos = load(TODOS_KEY, []);
+  const hasDb = !!(window.widget && typeof window.widget.loadData === 'function');
+  let events = {};
+  let todos = [];
   let view = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let selected = todayKey();
 
-  function load(key, fallback) {
+  function loadLocal(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : fallback;
@@ -329,18 +366,24 @@
     }
   }
   function save() {
-    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
-    localStorage.setItem(TODOS_KEY, JSON.stringify(todos));
+    if (hasDb) {
+      window.widget.saveData({ events, todos }).catch(e => console.error('Could not save data:', e));
+    } else {
+      localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
+      localStorage.setItem(TODOS_KEY, JSON.stringify(todos));
+    }
   }
 
   const todayDateEl = document.getElementById('today-date');
   const todayFullEl = document.getElementById('today-full');
+  const todayTimeEl = document.getElementById('today-time');
   function renderToday() {
     const now = new Date();
     todayDateEl.textContent = now.toLocaleDateString(undefined, {
       day: 'numeric', month: 'long', year: 'numeric'
     });
     todayFullEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long' });
+    todayTimeEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
   }
 
   const monthLabel = document.getElementById('month-label');
@@ -477,6 +520,21 @@
   const todoInput = document.getElementById('todo-input');
   const todoCount = document.getElementById('todo-count');
 
+  const hideTimers = new Map();
+  function cancelHide(id) {
+    const timer = hideTimers.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      hideTimers.delete(id);
+    }
+  }
+  function removeTodo(id) {
+    cancelHide(id);
+    todos = todos.filter(t => t.id !== id);
+    save();
+    renderTodos();
+  }
+
   function renderTodos() {
     todoList.innerHTML = '';
     todoEmpty.style.display = todos.length ? 'none' : 'block';
@@ -490,8 +548,16 @@
       cb.setAttribute('aria-label', (item.done ? 'Mark as not done: ' : 'Mark as done: ') + item.text);
       cb.addEventListener('change', () => {
         item.done = cb.checked;
-        save();
-        renderTodos();
+        if (item.done) {
+          save();
+          renderTodos();
+          cancelHide(item.id);
+          hideTimers.set(item.id, setTimeout(() => removeTodo(item.id), 5000));
+        } else {
+          cancelHide(item.id);
+          save();
+          renderTodos();
+        }
       });
 
       const text = document.createElement('span');
@@ -503,11 +569,7 @@
       del.className = 'del';
       del.textContent = '×';
       del.setAttribute('aria-label', 'Delete task ' + item.text);
-      del.addEventListener('click', () => {
-        todos = todos.filter(t => t.id !== item.id);
-        save();
-        renderTodos();
-      });
+      del.addEventListener('click', () => removeTodo(item.id));
 
       li.append(cb, text, del);
       todoList.appendChild(li);
@@ -548,6 +610,16 @@
     renderEvents();
   });
 
+  // The widget is a child of the Windows desktop. A click does not give it
+  // keyboard focus by itself, so ask the desktop helper to focus the window.
+  if (window.widget && typeof window.widget.focus === 'function') {
+    document.addEventListener('pointerdown', () => window.widget.focus(), true);
+    document.addEventListener('focusin', event => {
+      const el = event.target;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) window.widget.focus();
+    }, true);
+  }
+
   const closeBtn = document.getElementById('close-btn');
   if (window.widget && typeof window.widget.quit === 'function') {
     closeBtn.addEventListener('click', () => window.widget.quit());
@@ -555,11 +627,26 @@
     closeBtn.style.display = 'none';
   }
 
-  renderToday();
-  renderCalendar();
-  renderEvents();
-  renderTodos();
-  setInterval(renderToday, 60000);
+  async function start() {
+    if (hasDb) {
+      try {
+        const data = await window.widget.loadData();
+        events = data && data.events ? data.events : {};
+        todos = data && Array.isArray(data.todos) ? data.todos : [];
+      } catch (e) {
+        console.error('Could not load data:', e);
+      }
+    } else {
+      events = loadLocal(EVENTS_KEY, {});
+      todos = loadLocal(TODOS_KEY, []);
+    }
+    renderToday();
+    renderCalendar();
+    renderEvents();
+    renderTodos();
+    setInterval(renderToday, 1000);
+  }
+  start();
 })();
 </script>
 </body>
