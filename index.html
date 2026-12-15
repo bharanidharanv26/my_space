@@ -14,7 +14,9 @@
     --muted: #5f746c;
     --accent: #1f9d68;
     --accent-deep: #167c51;
+    --accent-light: #4fd19b;
     --accent-soft: rgba(31, 157, 104, .12);
+    --accent-line: rgba(31, 157, 104, .35);
     --danger: #d6554b;
   }
   * { box-sizing: border-box; }
@@ -34,7 +36,12 @@
     flex-direction: column;
     gap: 10px;
     padding: 12px;
-    background: var(--panel);
+    background-color: var(--panel);
+    background-image: var(--wallpaper, none);
+    background-size: var(--wallpaper-size, cover);
+    background-position: var(--wallpaper-position, 70% center);
+    background-repeat: var(--wallpaper-repeat, no-repeat);
+    background-origin: border-box;
     border: 1px solid rgba(255, 255, 255, .14);
     border-radius: 0;
     overflow-y: auto;
@@ -52,7 +59,7 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
-    background: linear-gradient(135deg, #17724d, #2aa570);
+    background: linear-gradient(135deg, var(--accent-deep), var(--accent));
     border: 1px solid rgba(255, 255, 255, .16);
     border-radius: 14px;
     padding: 12px 14px;
@@ -101,11 +108,25 @@
     line-height: 1;
     letter-spacing: 1.5px;
     font-variant-numeric: tabular-nums;
-    background: linear-gradient(120deg, #0f5c3c, #1f9d68 55%, #4fd19b);
+    background: linear-gradient(120deg, var(--accent-deep), var(--accent) 55%, var(--accent-light));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
+  .wall-btn {
+    margin-left: auto;
+    border: 1px solid var(--accent-line);
+    background: #ffffff;
+    color: var(--accent-deep);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .3px;
+    transition: background .15s, border-color .15s;
+  }
+  .wall-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .wall-btn:disabled { cursor: default; opacity: .7; }
   .close {
     border: 0;
     background: rgba(0, 0, 0, .18);
@@ -135,6 +156,19 @@
     letter-spacing: .2px;
   }
   .card h2 span { color: var(--muted); font-weight: 400; }
+  .widget.has-wallpaper .card {
+    background: rgba(255, 255, 255, .8);
+    backdrop-filter: blur(7px);
+    border-color: rgba(255, 255, 255, .65);
+  }
+  .widget.has-wallpaper .clock-wrap {
+    background: rgba(255, 255, 255, .86);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: 0 2px 8px rgba(20, 40, 32, .08);
+  }
 
   .cal-head {
     display: flex;
@@ -156,7 +190,7 @@
   }
   .btn:hover { background: var(--card-strong); }
   .btn.icon { width: 28px; height: 28px; padding: 0; font-size: 16px; line-height: 1; }
-  .btn.today-btn { color: var(--accent-deep); border-color: rgba(31, 157, 104, .35); }
+  .btn.today-btn { color: var(--accent-deep); border-color: var(--accent-line); }
 
   .weekdays, .days {
     display: grid;
@@ -260,7 +294,7 @@
   input::placeholder { color: #8da29b; }
   input[type="text"]:focus, input[type="time"]:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(31, 157, 104, .16);
+    box-shadow: 0 0 0 2px var(--accent-soft);
   }
   .add {
     border: 0;
@@ -272,7 +306,7 @@
     font-weight: 700;
     flex-shrink: 0;
   }
-  .add:hover { background: #26b077; }
+  .add:hover { filter: brightness(1.08); }
   .todo-item input[type="checkbox"] {
     width: 15px;
     height: 15px;
@@ -290,6 +324,7 @@
   <div class="clock-wrap">
     <span class="clock-dot" aria-hidden="true"></span>
     <span class="clock" id="today-time">--:--:--</span>
+    <button class="wall-btn" id="wallpaper-btn" type="button" title="Set Spider-Man wallpaper">Spider-Man</button>
   </div>
   <header class="today">
     <div>
@@ -618,6 +653,50 @@
       const el = event.target;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) window.widget.focus();
     }, true);
+  }
+
+  const widgetEl = document.querySelector('.widget');
+  function applyTheme(theme) {
+    if (!theme) return;
+    const root = document.documentElement.style;
+    if (theme.accent) root.setProperty('--accent', theme.accent);
+    if (theme.accentDeep) root.setProperty('--accent-deep', theme.accentDeep);
+    if (theme.accentLight) root.setProperty('--accent-light', theme.accentLight);
+    if (theme.accentSoft) root.setProperty('--accent-soft', theme.accentSoft);
+    if (theme.accentLine) root.setProperty('--accent-line', theme.accentLine);
+    if (theme.wallpaper) {
+      root.setProperty('--wallpaper', `url("${theme.wallpaper}")`);
+      widgetEl.classList.add('has-wallpaper');
+    }
+    if (theme.wallpaperSize) root.setProperty('--wallpaper-size', theme.wallpaperSize);
+    if (theme.wallpaperPosition) root.setProperty('--wallpaper-position', theme.wallpaperPosition);
+    if (theme.wallpaperRepeat) root.setProperty('--wallpaper-repeat', theme.wallpaperRepeat);
+  }
+  if (window.widget && typeof window.widget.onAccent === 'function') {
+    window.widget.onAccent(applyTheme);
+  }
+
+  const wallpaperBtn = document.getElementById('wallpaper-btn');
+  if (window.widget && typeof window.widget.setWallpaper === 'function') {
+    let resetTimer = null;
+    wallpaperBtn.addEventListener('click', async () => {
+      wallpaperBtn.disabled = true;
+      wallpaperBtn.textContent = 'Setting...';
+      try {
+        await window.widget.setWallpaper();
+        wallpaperBtn.textContent = 'Wallpaper set';
+      } catch (e) {
+        console.error('Could not set wallpaper:', e);
+        wallpaperBtn.textContent = 'Failed';
+      }
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        wallpaperBtn.textContent = 'Spider-Man';
+        wallpaperBtn.disabled = false;
+      }, 2000);
+    });
+  } else {
+    wallpaperBtn.style.display = 'none';
   }
 
   const closeBtn = document.getElementById('close-btn');

@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Collections;
 using System.Threading;
+using Microsoft.Win32;
 
 // A private, inherited stdio pipe is the only command transport. No network listener.
 class DesktopHost {
@@ -25,6 +26,8 @@ class DesktopHost {
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int cmd);
     [DllImport("user32.dll")] static extern uint MapWindowPoints(IntPtr from, IntPtr to, ref POINT point, uint count);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr hwnd, ref POINT point);
     [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT point);
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
@@ -38,6 +41,8 @@ class DesktopHost {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr data);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern bool SystemParametersInfo(uint action, uint param, StringBuilder data, uint winIni);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern bool SystemParametersInfo(uint action, uint param, string data, uint winIni);
     static IntPtr RenderChild() {
         IntPtr found=IntPtr.Zero;
         EnumChildWindows(widget,delegate(IntPtr child,IntPtr data) {
@@ -106,9 +111,10 @@ class DesktopHost {
     }
     static object Probe() {
         RECT r; GetWindowRect(widget,out r);
+        RECT c; GetClientRect(widget,out c); POINT origin=new POINT(0,0); ClientToScreen(widget,ref origin);
         var icon=FindWindowEx(host,IntPtr.Zero,"SHELLDLL_DefView",null);
         var taskbar=FindWindow("Shell_TrayWnd",null);
-        return new { attached=IsWindow(widget)&&GetParent(widget)==host&&IsWindow(host), hwnd=widget.ToInt64().ToString(), host=host.ToInt64().ToString(), hostClass=Class(host), parentClass=Class(GetParent(widget)), visible=IsWindowVisible(widget), iconsVisible=IsWindowVisible(icon), taskbarVisible=IsWindowVisible(taskbar), x=r.left,y=r.top,width=r.right-r.left,height=r.bottom-r.top, topmost=(GetStyle(widget,-20).ToInt64()&8)!=0 };
+        return new { attached=IsWindow(widget)&&GetParent(widget)==host&&IsWindow(host), hwnd=widget.ToInt64().ToString(), host=host.ToInt64().ToString(), hostClass=Class(host), parentClass=Class(GetParent(widget)), visible=IsWindowVisible(widget), iconsVisible=IsWindowVisible(icon), taskbarVisible=IsWindowVisible(taskbar), x=r.left,y=r.top,width=r.right-r.left,height=r.bottom-r.top, topmost=(GetStyle(widget,-20).ToInt64()&8)!=0, viewportX=origin.x, viewportY=origin.y, viewportWidth=c.right-c.left, viewportHeight=c.bottom-c.top };
     }
     static object Command(Dictionary<string,object> c) {
         string action=(string)c["action"];
@@ -127,7 +133,9 @@ class DesktopHost {
             if(watchdog==null)watchdog=new Timer(CheckApplication,null,1000,1000);
             Log("Attached to desktop process "+shellPid+"; application "+pid);
             originalStyle=GetStyle(widget,-16).ToInt64();
-            SetStyle(widget,-16,new IntPtr((originalStyle & ~0x80000000L)|0x40000000L));
+            // Drop popup, caption, border and resize frame so the content fills the child window.
+            long childStyle=(originalStyle & ~0x80000000L & ~0x00C00000L & ~0x00040000L) | 0x40000000L | 0x04000000L;
+            SetStyle(widget,-16,new IntPtr(childStyle));
             SetParent(widget,host);
             if(GetParent(widget)!=host) throw new Exception("Windows refused desktop parenting.");
             Position(c); return Probe();
@@ -156,6 +164,27 @@ class DesktopHost {
             }
             return true;
         }
+        if(action=="wallpaper") {
+            var buffer=new StringBuilder(1024);
+            if(!SystemParametersInfo(0x0073,1024,buffer,0)) throw new Exception("Could not read the desktop wallpaper.");
+            string style="10", tile="0";
+            using(var key=Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop",false)) {
+                if(key!=null) {
+                    object s=key.GetValue("WallpaperStyle"); if(s!=null) style=Convert.ToString(s);
+                    object t=key.GetValue("TileWallpaper"); if(t!=null) tile=Convert.ToString(t);
+                }
+            }
+            return new { path=buffer.ToString(), style=style, tile=tile };
+        }
+        if(action=="setwallpaper") {
+            string file=(string)c["path"];
+            if(!File.Exists(file)) throw new Exception("Wallpaper file not found: "+file);
+            using(var key=Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop",true)) {
+                if(key!=null) { key.SetValue("WallpaperStyle","10"); key.SetValue("TileWallpaper","0"); }
+            }
+            if(!SystemParametersInfo(0x0014,0,file,1|2)) throw new Exception("Windows did not accept the wallpaper.");
+            return true;
+        }
         if(action=="probe") return Probe();
         if(action=="shutdown") { stopping=true;return true; }
         if(action=="position") { if(!IsWindow(host)) throw new Exception("Desktop host was lost."); Position(c); return Probe(); }
@@ -166,7 +195,7 @@ class DesktopHost {
             try { Marshal.StructureToPtr(accent,data,false); var info=new CompositionData {attribute=19,data=data,size=Marshal.SizeOf(accent)}; return SetWindowCompositionAttribute(widget,ref info)!=0; } finally { Marshal.FreeHGlobal(data); }
         }
         if(action=="hit") { var h=WindowFromPoint(new POINT(Number(c,"x"),Number(c,"y"))); uint pid; GetWindowThreadProcessId(h,out pid); return new { hwnd=h.ToInt64().ToString(),cls=Class(h),root=GetAncestor(h,2).ToInt64().ToString(),pid=pid }; }
-        if(action=="detach") { if(IsWindow(widget)) { ShowWindow(widget,0); SetParent(widget,IntPtr.Zero); SetStyle(widget,-16,new IntPtr(originalStyle)); } return true; }
+        if(action=="detach") { if(IsWindow(widget)) { ShowWindow(widget,0); SetParent(widget,IntPtr.Zero); SetStyle(widget,-16,new IntPtr(originalStyle)); SetWindowPos(widget,IntPtr.Zero,0,0,0,0,0x0020|0x0002|0x0001|0x0004); } return true; }
         throw new Exception("Unknown desktop command.");
     }
     static void Main() {
