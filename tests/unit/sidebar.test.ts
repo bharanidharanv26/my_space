@@ -1,13 +1,14 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {mkdtempSync,rmSync,mkdirSync} from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import {SpaceDatabase} from '../../electron/database';
 import {ReminderService} from '../../electron/services/reminders';
 import {imageAccent,readableAccent} from '../../electron/services/theme';
 import sharp from 'sharp';
 import {defaultSettings} from '../../shared/defaults';
 import {taskSchema} from '../../shared/validation';
-const temp='C:\\Users\\bhara\\AppData\\Local\\Temp\\opencode';
+const temp=os.tmpdir();
 let directory='',db:SpaceDatabase|undefined;
 function open(){directory=mkdtempSync(path.join(temp,'sidebar-'));mkdirSync(path.join(directory,'wallpapers'));return db=new SpaceDatabase(directory,path.resolve('public'));}
 afterEach(()=>{db?.close();if(directory)rmSync(directory,{recursive:true,force:true});db=undefined;directory='';});
